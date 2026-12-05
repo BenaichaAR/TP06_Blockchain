@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP6 · محاكاة هجمات البلوكشين — ملخص للفهم والعرض</title>
+<style>
+  :root {
+    --bg: #0e1120; --panel: #161a2d; --panel-2: #1d2240; --border: #2a3052;
+    --text: #e6e8f2; --muted: #9aa1bd; --accent: #f5c451; --violet: #8b9bff;
+    --teal: #2dd4bf; --orange: #f5a524; --blue: #38bdf8; --red: #f87171;
+    --green: #34d399; --code-bg: #0a0d19; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Noto Kufi Arabic", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.85; font-size: 16px;
+  }
+  a { color: var(--violet); }
+  code, pre, .mono { font-family: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace; }
+  :not(pre) > code {
+    direction: ltr; unicode-bidi: isolate; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px;
+    font-size: .88em; color: #ffd58a;
+  }
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+  /* layout */
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  .layout > * { min-width: 0; }
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--panel); border-left: 1px solid var(--border); padding: 22px 16px;
+  }
+  nav.toc .brand { font-weight: 800; font-size: 1.05rem; margin-bottom: 4px; }
+  nav.toc .sub { color: var(--muted); font-size: .8rem; margin-bottom: 18px; }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+  nav.toc li { counter-increment: toc; }
+  nav.toc a {
+    display: flex; gap: 10px; align-items: center; padding: 5px 10px; border-radius: 9px;
+    color: var(--muted); text-decoration: none; font-size: .88rem;
+  }
+  nav.toc a::before {
+    content: counter(toc); min-width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel-2); font-size: .75rem;
+  }
+  nav.toc a:hover { background: var(--panel-2); color: var(--text); }
+  nav.toc a.active { background: rgba(245,196,81,.13); color: var(--text); }
+  nav.toc a.active::before { background: var(--accent); color: #0e1120; font-weight: 700; }
+
+  main { padding: 0 40px 80px; max-width: 1040px; width: 100%; }
+  section { padding-top: 54px; }
+  h1 { font-size: 2rem; line-height: 1.4; margin: 0 0 10px; }
+  h2 {
+    font-size: 1.5rem; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  h2 .num {
+    background: var(--accent); color: #0e1120; font-size: .95rem; flex: none;
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  }
+  h3 { font-size: 1.13rem; margin: 26px 0 10px; color: #ffe2a0; }
+  p { margin: 8px 0 12px; }
+  .muted { color: var(--muted); }
+
+  /* hero */
+  .hero {
+    margin-top: 32px; padding: 34px; border-radius: 22px; border: 1px solid var(--border);
+    background:
+      radial-gradient(800px 300px at 100% 0%, rgba(248,113,113,.18), transparent 60%),
+      radial-gradient(600px 300px at 0% 100%, rgba(56,189,248,.16), transparent 60%),
+      var(--panel);
+  }
+  .hero .tag {
+    display: inline-block; font-size: .8rem; padding: 3px 12px; border-radius: 999px;
+    background: rgba(248,113,113,.15); color: var(--red); margin-bottom: 12px;
+  }
+  .hero p { color: #c9cde0; font-size: 1.05rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chips span {
+    font-size: .82rem; padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+  }
+
+  /* cards */
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px; min-width: 0;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 1.02rem; display: flex; gap: 8px; align-items: center; }
+  .card p { margin: 4px 0; color: #c9cde0; font-size: .94rem; }
+  .card .emoji { font-size: 1.4rem; }
+  .card.red { border-top: 4px solid var(--red); }
+  .card.blue { border-top: 4px solid var(--blue); }
+  .card.green { border-top: 4px solid var(--green); }
+  .card.orange { border-top: 4px solid var(--orange); }
+  .card .big { font-size: 1.6rem; font-weight: 800; direction: ltr; display: block; }
+
+  .callout {
+    border-radius: 12px; padding: 14px 18px; margin: 16px 0;
+    border: 1px solid var(--border); background: var(--panel); border-right: 4px solid var(--violet);
+  }
+  .callout.tip { border-right-color: var(--teal); }
+  .callout.warn { border-right-color: var(--orange); }
+  .callout.key { border-right-color: var(--accent); background: rgba(245,196,81,.06); }
+  .callout.prof { border-right-color: #c084fc; background: rgba(192,132,252,.07); }
+  .callout .title { font-weight: 700; margin-bottom: 4px; }
+  .en {
+    direction: ltr; text-align: left; font-style: italic; color: #e9d5ff;
+    font-family: Georgia, "Times New Roman", serif; margin-top: 6px; font-size: .95rem;
+  }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+  th { background: var(--panel-2); color: #ffe2a0; font-weight: 700; }
+  td .ltr { white-space: nowrap; }
+  td.num, th.num { direction: ltr; text-align: center; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+  .ok { color: var(--green); font-weight: 700; }
+  .bad { color: var(--red); font-weight: 700; }
+  .mid { color: var(--orange); font-weight: 700; }
+
+  /* code */
+  .code-box { position: relative; margin: 12px 0 16px; }
+  pre {
+    direction: ltr; text-align: left; margin: 0; background: var(--code-bg);
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    overflow-x: auto; font-size: .83rem; line-height: 1.7;
+  }
+  pre .c { color: #6b7393; font-style: italic; }
+  pre .k { color: #c792ea; }
+  pre .s { color: #a5e3a0; }
+  pre .hl { color: #ffd58a; font-weight: 700; }
+  .label {
+    display: inline-block; font-size: .75rem; color: var(--muted); margin: 6px 0 4px;
+    direction: ltr; font-family: ui-monospace, Consolas, monospace;
+  }
+  .copy-btn {
+    position: absolute; top: 9px; right: 10px; background: var(--panel-2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px; padding: 2px 10px;
+    font-size: .76rem; cursor: pointer; font-family: inherit;
+  }
+  .copy-btn:hover { color: var(--text); }
+
+  /* formula */
+  .formula {
+    direction: ltr; text-align: center; font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25rem; padding: 14px; margin: 14px 0; border-radius: 12px;
+    background: var(--panel-2); border: 1px dashed var(--border);
+  }
+  .formula small { display: block; font-size: .8rem; color: var(--muted); font-family: inherit; }
+
+  /* chains */
+  .chains { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin: 14px 0; }
+  .chains .cap { font-size: .85rem; color: var(--muted); margin: 8px 0 4px; }
+  .chain { direction: ltr; display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 4px 0; }
+  .chain .who { width: 92px; font-size: .78rem; color: var(--muted); text-align: left; flex: none; }
+  .blk {
+    width: 42px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+    font-size: .78rem; font-weight: 700; color: #0e1120; flex: none;
+  }
+  .blk.g { background: #cbd2f0; }
+  .blk.h { background: var(--blue); }
+  .blk.p { background: var(--green); }
+  .blk.a { background: var(--red); }
+  .blk.secret { background: transparent; border: 2px dashed var(--red); color: var(--red); }
+  .blk.dead { background: transparent; border: 2px dashed #555c80; color: #6b7393; text-decoration: line-through; }
+  .chain .ln { width: 16px; height: 2px; background: #555c80; flex: none; }
+  .chain .gap { width: 58px; flex: none; }
+  .chain .note { font-size: .8rem; color: #c9cde0; margin-left: 12px; direction: rtl; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; margin-left: 6px; }
+
+  /* stepper */
+  .stepper { counter-reset: st; list-style: none; padding: 0; margin: 12px 0; }
+  .stepper > li {
+    counter-increment: st; position: relative; padding: 12px 56px 12px 16px; margin-bottom: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .stepper > li::before {
+    content: counter(st); position: absolute; right: 14px; top: 13px; width: 30px; height: 30px;
+    border-radius: 9px; display: grid; place-items: center; background: var(--accent);
+    color: #0e1120; font-weight: 800;
+  }
+  .stepper > li b.t { display: block; }
+
+  /* figures */
+  figure { margin: 16px 0; background: #fff; border-radius: var(--radius); padding: 10px; border: 1px solid var(--border); }
+  figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  figure figcaption { color: #333; font-size: .85rem; text-align: center; padding-top: 6px; }
+
+  /* widgets */
+  .widget { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; }
+  .ctrl { display: grid; grid-template-columns: 170px 1fr 70px; gap: 12px; align-items: center; margin: 8px 0; }
+  .ctrl output { direction: ltr; font-family: ui-monospace, Consolas, monospace; color: var(--accent); font-weight: 700; text-align: center; }
+  input[type=range] { width: 100%; accent-color: var(--accent); direction: ltr; }
+  select, .btn { font: inherit; font-size: .9rem; border-radius: 9px; padding: 6px 12px; }
+  select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn { border: 0; cursor: pointer; font-weight: 700; background: var(--green); color: #052b1c; }
+  .bars { display: grid; gap: 8px; margin-top: 14px; }
+  .bar-row { display: grid; grid-template-columns: 210px 1fr 70px; gap: 10px; align-items: center; font-size: .88rem; }
+  .bar-row .track { height: 16px; background: var(--panel-2); border-radius: 6px; overflow: hidden; direction: ltr; }
+  .bar-row .fill { height: 100%; width: 0; border-radius: 6px; transition: width .35s; }
+  .bar-row .val { direction: ltr; font-family: ui-monospace, Consolas, monospace; text-align: center; }
+  .trace { direction: ltr; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 12px; }
+  .trace span { width: 20px; height: 20px; border-radius: 4px; font-size: .68rem; display: grid; place-items: center; font-weight: 700; color: #0e1120; }
+  .trace .H { background: var(--blue); } .trace .A { background: var(--red); }
+  .trace .M { background: var(--green); width: auto; padding: 0 6px; }
+  .trace-msg { font-size: .88rem; color: #c9cde0; margin-top: 8px; }
+
+  /* Q&A */
+  details { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin: 10px 0; padding: 0 16px; }
+  details summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+  details[open] summary { color: var(--accent); }
+  details .ans { padding-bottom: 12px; }
+
+  .timeline { display: grid; gap: 8px; }
+  .timeline .tl { display: grid; grid-template-columns: 110px 1fr; gap: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .timeline .tl b { direction: ltr; color: var(--accent); font-family: ui-monospace, Consolas, monospace; }
+
+  ul.check { list-style: none; padding: 0; }
+  ul.check li { padding: 6px 34px 6px 0; position: relative; }
+  ul.check li::before { content: "☐"; position: absolute; right: 4px; color: var(--accent); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; }
+    main { padding: 0 16px 60px; }
+    .g2, .g3, .g4 { grid-template-columns: 1fr; }
+    .ctrl, .bar-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="المحتويات">
+  <div class="brand">⚔️ TP6</div>
+  <div class="sub">محاكاة هجمات البلوكشين</div>
+  <ol>
+    <li><a href="#intro">الفكرة</a></li>
+    <li><a href="#brief">ما يطلبه التبي</a></li>
+    <li><a href="#sim">المحاكي (TP3)</a></li>
+    <li><a href="#baseline">الـ Baseline</a></li>
+    <li><a href="#majority">هجوم 51%</a></li>
+    <li><a href="#double">Double spending</a></li>
+    <li><a href="#play">جرّب بنفسك</a></li>
+    <li><a href="#sybil">هجوم Sybil</a></li>
+    <li><a href="#selfish">Selfish mining</a></li>
+    <li><a href="#threat">Threat model</a></li>
+    <li><a href="#code">خريطة الكود</a></li>
+    <li><a href="#run">كيف تشغّله</a></li>
+    <li><a href="#qa">أسئلة الأستاذ</a></li>
+    <li><a href="#talk">سيناريو العرض</a></li>
+    <li><a href="#glossary">القاموس</a></li>
+    <li><a href="#checklist">قائمة المراجعة</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 ------------------------------------------------------------------ -->
+<section id="intro">
+  <div class="hero">
+    <span class="tag">TP6 · Blockchain &amp; MPC · Master 2</span>
+    <h1>نهاجم بلوكشين صغيرًا… داخل المحاكاة فقط</h1>
+    <p>بنينا شبكة <b>Proof-of-Work</b> صغيرة بـ <b>SimPy</b>، ثم أضفنا لها <b>مهاجمًا</b>.
+      كرّرنا كل هجوم <b>200 مرة</b> (Monte Carlo) لنقيس نسبة نجاحه، وقارنّا النتيجة بالمعادلات النظرية،
+      ثم جرّبنا <b>دفاعات</b> ونظرنا هل تنجح أم لا.</p>
+    <div class="chips">
+      <span>⛏️ PoW simulator</span><span>👑 51% attack</span><span>💸 Double spending</span>
+      <span>👥 Sybil + 2 defenses</span><span>🕵️ Selfish mining</span><span>📊 15 tests · 25 s</span>
+    </div>
+  </div>
+
+  <div class="callout key">
+    <div class="title">الجملة التي تلخّص كل التبي</div>
+    أمان PoW هو <b>سباق قوة حساب (hash power)</b>: المهاجم يعدّن سلسلة سرية، وإذا صارت أطول من السلسلة
+    العامة ينشرها فيتبعها الجميع (قاعدة أطول سلسلة). كلما زاد عدد التأكيدات <span class="ltr">z</span> صعب
+    عليه اللحاق — لكن فقط إذا كان أقل من <b>50%</b>.
+    <div class="en">"PoW security is a hash-power race: confirmations protect you exponentially, but only while honest miners hold the majority."</div>
+  </div>
+</section>
+
+<!-- 2 ------------------------------------------------------------------ -->
+<section id="brief">
+  <h2><span class="num">2</span> ما يطلبه التبي</h2>
+  <p>نأخذ محاكي TP3، نضيف مهاجمًا، نقيس نجاح كل هجوم، ثم نختبر دفاعًا. الهجمات الثلاثة الأولى إجبارية،
+    ونختار واحدًا من الأخيرين. <b>اخترنا selfish mining</b>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>الهجوم</th><th>ماذا نُظهر</th><th>القياس المطلوب</th><th>عندنا</th></tr>
+    <tr><td>51% / majority</td><td>مهاجم بحصة <span class="ltr">q</span> يعيد كتابة آخر الكتل</td><td>النجاح حسب q (10% → 60%)</td><td class="ok">✔</td></tr>
+    <tr><td>Double spending</td><td>يدفع للتاجر ثم ينشر سلسلة سرية أطول تحذف الدفع</td><td>النجاح حسب q و z</td><td class="ok">✔</td></tr>
+    <tr><td>Sybil</td><td>كيان واحد يصنع هويات مزيفة كثيرة</td><td>التأثير حسب ثمن الهوية</td><td class="ok">✔ + دفاعين</td></tr>
+    <tr><td>DDoS</td><td>spam يملأ الـ mempool</td><td>زمن تأكيد النزهاء</td><td class="muted">لم نختره</td></tr>
+    <tr><td>Selfish mining</td><td>يخفي كتله ليضيّع عمل النزهاء</td><td>حصة أرباحه حسب q</td><td class="ok">✔ + دفاع</td></tr>
+  </table></div>
+  <ol class="stepper">
+    <li><b class="t">Baseline</b> شبكة نزيهة فقط: زمن الكتلة، نسبة الـ forks، زمن التأكيد.</li>
+    <li><b class="t">مهاجم بحصة q</b> يعدّن سلسلة سرية أثناء انتظار التاجر لـ z تأكيدات، وينشرها إذا صارت أطول.</li>
+    <li><b class="t">Monte Carlo</b> 200 تكرار لكل قيمة، ورسم احتمال النجاح.</li>
+    <li><b class="t">مقارنة بالنظرية</b> <span class="ltr">P = (q/p)<sup>z</sup></span> إذا <span class="ltr">q &lt; p</span>، و 1 إذا <span class="ltr">q ≥ p</span>.</li>
+    <li><b class="t">Sybil</b> k هوية مزيفة في PoAuthority، ثم دفاع (شهادات TP1–TP2، أو stake/work لكل هوية).</li>
+    <li><b class="t">Threat model</b> لكل هجوم: الهدف، الافتراضات، الأثر، الدفاع.</li>
+  </ol>
+</section>
+
+<!-- 3 ------------------------------------------------------------------ -->
+<section id="sim">
+  <h2><span class="num">3</span> المحاكي: كيف نحاكي بلوكشين PoW؟</h2>
+  <p>لا يوجد عندنا مجلد TP3، فبنينا محاكيًا صغيرًا في <code>tp6/network.py</code> (حوالي 130 سطرًا). ثلاث أفكار فقط:</p>
+  <div class="grid g3">
+    <div class="card blue"><h4><span class="emoji">⛏️</span> التعدين</h4>
+      <p>لا نحسب hash حقيقيًا. كل محاولة hash يانصيب مستقل، فزمن إيجاد كتلة يتبع توزيعًا <b>أسيًا</b>
+        (exponential) متوسطه 10 ثوانٍ. الفائز هو العقدة i باحتمال يساوي حصتها من قوة الحساب.</p></div>
+    <div class="card orange"><h4><span class="emoji">🌐</span> الشبكة</h4>
+      <p>10 عقد نزيهة متصلة كلها ببعض. كل رابط له تأخير ثابت عشوائي بين <b>50 و 300 ms</b>.
+        من يجد كتلة يرسلها للجميع.</p></div>
+    <div class="card green"><h4><span class="emoji">📏</span> الإجماع</h4>
+      <p>قاعدة <b>أطول سلسلة</b>. العقدة تنتقل فقط إلى سلسلة <b>أطول تمامًا</b>؛ عند التعادل تبقى على أول
+        كتلة رأتها (first-seen، مثل Bitcoin).</p></div>
+  </div>
+
+  <h3>لماذا الـ SimPy؟</h3>
+  <p>SimPy محاكي «أحداث متقطعة» (discrete-event): لا ننتظر وقتًا حقيقيًا، بل نقفز من حدث لآخر
+    (كتلة وُجدت، كتلة وصلت لعقدة…). لهذا 15,000 محاكاة تأخذ 25 ثانية فقط.</p>
+  <div class="code-box"><span class="label">tp6/network.py — حلقة التعدين</span>
+<pre><span class="k">def</span> _mining(self):
+    weights = [node.share <span class="k">for</span> node <span class="k">in</span> self.nodes]
+    <span class="k">while</span> True:
+        <span class="c"># time until someone finds a block: exponential, mean = block_interval</span>
+        <span class="k">yield</span> self.env.timeout(self.rng.expovariate(1 / self.block_interval))
+        <span class="c"># the winner is chosen in proportion to its hash power</span>
+        miner = self.rng.choices(self.nodes, weights)[0]
+        miner.on_mined(self.new_block(miner.tip, miner), self)</pre></div>
+  <div class="code-box"><span class="label">tp6/network.py — العقدة النزيهة</span>
+<pre><span class="k">def</span> on_receive(self, block, net):
+    <span class="k">if</span> block.height &gt; self.tip.height:   <span class="c"># strictly longer only: first seen wins a tie</span>
+        self.tip = block</pre></div>
+
+  <h3>ما هو الـ fork؟</h3>
+  <p>إذا وجدت عقدتان كتلة في نفس اللحظة تقريبًا (قبل أن تصل كتلة الأولى للثانية)، يحدث انقسام.
+    عندما تأتي الكتلة التالية يفوز فرع، والفرع الآخر يصبح <b>stale</b> (عمل ضائع).</p>
+  <div class="chains">
+    <div class="chain"><span class="who">main chain</span><span class="blk g">G</span><span class="ln"></span><span class="blk h">1</span><span class="ln"></span><span class="blk h">2</span><span class="ln"></span><span class="blk h">3</span><span class="ln"></span><span class="blk h">4</span></div>
+    <div class="chain"><span class="who">stale</span><span class="gap"></span><span class="gap"></span><span class="gap"></span><span class="blk dead">3'</span><span class="note">← وُجدت في نفس الوقت مع 3، ثم خسرت</span></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>كتلة نزيهة</span><span><i style="border:2px dashed #555c80"></i>كتلة ضائعة (stale)</span></div>
+  </div>
+  <div class="callout prof"><div class="title">جملة للأستاذ</div>
+    <div class="en">"We don't compute real hashes: each hash attempt is an independent trial, so the time to find a block is exponential. Sampling that time directly gives the same statistics, thousands of times faster. BlockSim and SimBlock do the same."</div></div>
+</section>
+
+<!-- 4 ------------------------------------------------------------------ -->
+<section id="baseline">
+  <h2><span class="num">4</span> الـ Baseline: الشبكة بدون مهاجم</h2>
+  <p>قبل الهجوم نقيس الحالة العادية: 200 كتلة، متوسط 20 تشغيلة.</p>
+  <div class="table-wrap"><table>
+    <tr><th>زمن الكتلة المستهدف</th><th class="num">زمن الكتلة المقاس</th><th class="num">نسبة الـ forks</th><th class="num">زمن 6 تأكيدات</th></tr>
+    <tr><td>10 ثوانٍ</td><td class="num">10.21 s</td><td class="num ok">1.6 %</td><td class="num">61.3 s</td></tr>
+    <tr><td>2 ثانية</td><td class="num">2.17 s</td><td class="num bad">7.1 %</td><td class="num">13.0 s</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="card"><h4>✅ زمن 6 تأكيدات ≈ 6 × 10 s</h4><p>لأن التعدين بلا ذاكرة: انتظار أول كتلة = متوسط كتلة كاملة، ثم 5 أخرى.</p></div>
+    <div class="card"><h4>⚖️ أسرع = forks أكثر</h4><p>كلما قصر زمن الكتلة، زادت الكتل التي تُكتشف أثناء انتقال كتلة أخرى. هذا هو الـ trade-off بين السرعة والأمان (لهذا Bitcoin بطيء: 10 دقائق).</p></div>
+  </div>
+  <p>كل الهجمات بعد ذلك تستعمل الإعداد <b>10 ثوانٍ</b>.</p>
+</section>
+
+<!-- 5 ------------------------------------------------------------------ -->
+<section id="majority">
+  <h2><span class="num">5</span> هجوم 51%: إعادة كتابة آخر z كتل</h2>
+  <p>المهاجم عقدة إضافية بحصة <span class="ltr">q</span> من قوة الحساب (النزهاء معًا <span class="ltr">p = 1 − q</span>).
+    سلوكه بسيط جدًا:</p>
+  <ol class="stepper">
+    <li><b class="t">يعدّن في السر</b> كل كتلة يجدها يضيفها لسلسلته الخاصة <b>ولا يرسلها</b>.</li>
+    <li><b class="t">يراقب السلسلة العامة</b> يستقبل كتل النزهاء ليعرف طولها.</li>
+    <li><b class="t">ينشر عندما يصبح أطول</b> بمجرد أن تصبح سلسلته أطول <b>تمامًا</b>، يرسلها للجميع فيتبعونها.</li>
+    <li><b class="t">يستسلم</b> إذا تأخر 25 كتلة.</li>
+  </ol>
+  <div class="chains">
+    <div class="cap">البداية: السلسلة العامة متقدمة بـ z = 3 كتل بعد نقطة الانقسام</div>
+    <div class="chain"><span class="who">public</span><span class="blk g">G</span><span class="ln"></span><span class="blk h">1</span><span class="ln"></span><span class="blk h">2</span><span class="ln"></span><span class="blk h">3</span></div>
+    <div class="chain"><span class="who">attacker</span><span class="blk g">G</span><span class="note">يبدأ من هنا</span></div>
+    <div class="cap">بعد مدة: سلسلة المهاجم السرية صارت أطول (5 &gt; 4) ← ينشرها</div>
+    <div class="chain"><span class="who">public</span><span class="blk g">G</span><span class="ln"></span><span class="blk dead">1</span><span class="ln"></span><span class="blk dead">2</span><span class="ln"></span><span class="blk dead">3</span><span class="ln"></span><span class="blk dead">4</span><span class="note">← محذوفة كلها</span></div>
+    <div class="chain"><span class="who">attacker</span><span class="blk g">G</span><span class="ln"></span><span class="blk a">1'</span><span class="ln"></span><span class="blk a">2'</span><span class="ln"></span><span class="blk a">3'</span><span class="ln"></span><span class="blk a">4'</span><span class="ln"></span><span class="blk a">5'</span><span class="note">← الجميع يتبعها الآن</span></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>نزيهة</span><span><i style="background:var(--red)"></i>المهاجم</span><span><i style="border:2px dashed #555c80"></i>أُعيدت كتابتها</span></div>
+  </div>
+
+  <h3>المعادلة… ومشكلة «+1»</h3>
+  <div class="formula">P<sub>catch-up</sub> = (q/p)<sup>z</sup> &nbsp; if q &lt; p, &nbsp; 1 &nbsp; if q ≥ p
+    <small>معادلة التبي (Nakamoto): احتمال أن يلحق مهاجم متأخر بـ z كتل (gambler's ruin)</small></div>
+  <p>هذه المعادلة تحسب احتمال <b>اللحاق</b> أي <b>التعادل</b>. لكن التعادل لا يكفي: العقد النزيهة تبقى على
+    السلسلة التي رأتها أولًا. ليحذف z كتل يجب أن يربح المهاجم <b>z + 1</b> كتلة. إذن المنحنى الصحيح:</p>
+  <div class="formula">P = (q/p)<sup>z+1</sup> &nbsp; if q &lt; p<small>ما تُظهره المحاكاة فعلًا</small></div>
+  <div class="grid g3">
+    <div class="card"><h4>محاكاة</h4><span class="big">17 %</span><p><span class="ltr">q = 30%, z = 1</span></p></div>
+    <div class="card"><h4>(q/p)<sup>z+1</sup></h4><span class="big ok">18 %</span><p>يطابق ✓</p></div>
+    <div class="card"><h4>(q/p)<sup>z</sup></h4><span class="big bad">43 %</span><p>يبالغ بعامل p/q</p></div>
+  </div>
+  <figure><img src="../results/majority.png" alt="51% attack plot"><figcaption>النقاط = المحاكاة · الخط = (q/p)^(z+1) · المنقط = معادلة التبي (q/p)^z</figcaption></figure>
+  <div class="callout tip"><div class="title">كيف تقرأ الرسم</div>
+    تحت 50%: النجاح ينهار بسرعة كلما زاد z (أُسّي). فوق 50%: النجاح ≈ 100% مهما كان z.
+    عند 50% بالضبط النتيجة أقل من 1 (0.75 – 0.94) لأن مهاجمنا يستسلم بعد 25 كتلة، والسباق متوازن.</div>
+  <div class="callout prof"><div class="title">جملة للأستاذ</div>
+    <div class="en">"The formula gives the probability of catching up, which is a tie. Under the first-seen rule a tie is not enough, so the attacker must gain z+1 blocks. Our simulation follows (q/p)^(z+1)."</div></div>
+</section>
+
+<!-- 6 ------------------------------------------------------------------ -->
+<section id="double">
+  <h2><span class="num">6</span> Double spending: يدفع، يأخذ السلعة، ثم يحذف الدفع</h2>
+  <ol class="stepper">
+    <li><b class="t">الدفع</b> المهاجم يرسل دفعًا للتاجر. أول كتلة نزيهة تضعه فيها (P).</li>
+    <li><b class="t">في نفس اللحظة</b> يبدأ المهاجم سلسلة سرية فيها معاملة <b>متعارضة</b> (يرسل نفس المال لنفسه).</li>
+    <li><b class="t">التاجر ينتظر z تأكيدات</b> ثم يرسل السلعة. خلال هذا الانتظار المهاجم يعدّن سرًا.</li>
+    <li><b class="t">بعد الشحن</b> ينشر المهاجم سلسلته بمجرد أن تصبح أطول ← التاجر ينتقل إليها ← الدفع يختفي.</li>
+  </ol>
+  <div class="chains">
+    <div class="cap">z = 3: التاجر يرى 3 تأكيدات فيرسل السلعة، والمهاجم عنده 4 كتل سرية</div>
+    <div class="chain"><span class="who">public</span><span class="blk g">G</span><span class="ln"></span><span class="blk p">P</span><span class="ln"></span><span class="blk h">2</span><span class="ln"></span><span class="blk h">3</span><span class="note">← 3 تأكيدات: السلعة تُشحن 📦</span></div>
+    <div class="chain"><span class="who">secret</span><span class="blk g">G</span><span class="ln"></span><span class="blk secret">X</span><span class="ln"></span><span class="blk secret">2'</span><span class="ln"></span><span class="blk secret">3'</span><span class="ln"></span><span class="blk secret">4'</span><span class="note">← X = المال يعود للمهاجم</span></div>
+    <div class="cap">بعد النشر: 4 &gt; 3 فالكل يتبع سلسلة المهاجم، والدفع P لم يعد موجودًا</div>
+    <div class="chain"><span class="who">everyone</span><span class="blk g">G</span><span class="ln"></span><span class="blk a">X</span><span class="ln"></span><span class="blk a">2'</span><span class="ln"></span><span class="blk a">3'</span><span class="ln"></span><span class="blk a">4'</span><span class="note">← التاجر خسر السلعة والمال 💸</span></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>كتلة الدفع</span><span><i style="border:2px dashed var(--red)"></i>سرية</span><span><i style="background:var(--red)"></i>منشورة</span></div>
+  </div>
+
+  <h3>لماذا معادلة التبي لا تكفي هنا؟</h3>
+  <p>المهاجم <b>لا يبدأ متأخرًا بـ z</b>: لقد عدّن سرًا أثناء انتظار التاجر. عندما يعدّن النزهاء z كتل، يكون المهاجم قد
+    عدّن k كتلة، و k يتبع توزيع <b>ثنائي الحد السالب</b> (negative binomial، Rosenfeld 2012). بعدها يحتاج
+    <span class="ltr">z − k + 1</span> كتلة إضافية:</p>
+  <div class="formula">P(z) = Σ<sub>k</sub> C(z+k−1, k) · p<sup>z</sup> · q<sup>k</sup> · min(1, (q/p)<sup>z−k+1</sup>)
+    <small>النموذج الدقيق (الخط المتصل في الرسم)</small></div>
+  <div class="grid g2">
+    <div class="card"><h4>z = 1: المعادلة البسيطة تبالغ</h4><p>لأنها تنسى الكتلة الإضافية لكسر التعادل.</p></div>
+    <div class="card"><h4>z ≥ 4: المعادلة البسيطة تستهين كثيرًا</h4><p>لأنها تنسى الكتل السرية. <span class="ltr">q = 30%, z = 6</span>: <b>9%</b> (محاكاة) و 9% (دقيق) مقابل <b>1%</b> فقط بالمعادلة.</p></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>q</th><th class="num">z = 1</th><th class="num">z = 2</th><th class="num">z = 4</th><th class="num">z = 6</th></tr>
+    <tr><td class="num">10 %</td><td class="num">4 %</td><td class="num">3 %</td><td class="num ok">0 %</td><td class="num ok">0 %</td></tr>
+    <tr><td class="num">30 %</td><td class="num mid">30 %</td><td class="num mid">28 %</td><td class="num">12 %</td><td class="num">9 %</td></tr>
+    <tr><td class="num">45 %</td><td class="num bad">82 %</td><td class="num bad">79 %</td><td class="num bad">68 %</td><td class="num bad">63 %</td></tr>
+    <tr><td class="num">≥ 50 %</td><td class="num bad">94–100 %</td><td class="num bad">94–100 %</td><td class="num bad">93–100 %</td><td class="num bad">94–100 %</td></tr>
+  </table></div>
+  <figure><img src="../results/double_spend.png" alt="Double spend plot"><figcaption>النقاط = المحاكاة · الخط = النموذج الدقيق · المنقط = (q/p)^z</figcaption></figure>
+  <div class="callout prof"><div class="title">جملة للأستاذ</div>
+    <div class="en">"The attacker does not start z blocks behind: he mines in secret while the merchant waits. The number of secret blocks follows a negative binomial law, and summing over it gives the exact curve, which our simulation matches."</div></div>
+</section>
+
+<!-- 7 ------------------------------------------------------------------ -->
+<section id="play">
+  <h2><span class="num">7</span> جرّب بنفسك: سباق المهاجم</h2>
+  <p>نسخة مصغّرة من المحاكاة تعمل في المتصفح (سباق كتلة بكتلة، بدون شبكة). اختر q و z ثم شغّل 2000 محاولة.</p>
+  <div class="widget">
+    <div class="ctrl"><label for="mode">نوع الهجوم</label>
+      <select id="mode"><option value="double">Double spend (التاجر ينتظر z)</option><option value="majority">51% (حذف آخر z كتل)</option></select><span></span></div>
+    <div class="ctrl"><label for="q">حصة المهاجم q</label><input id="q" type="range" min="0.05" max="0.6" step="0.01" value="0.3"><output id="qv">30%</output></div>
+    <div class="ctrl"><label for="z">التأكيدات z</label><input id="z" type="range" min="1" max="10" step="1" value="6"><output id="zv">6</output></div>
+    <button class="btn" id="run">▶ شغّل 2000 محاولة</button>
+    <div class="bars">
+      <div class="bar-row"><span>المحاكاة (2000 محاولة)</span><div class="track"><div class="fill" id="bSim" style="background:var(--accent)"></div></div><span class="val" id="vSim">–</span></div>
+      <div class="bar-row"><span>النظرية الصحيحة</span><div class="track"><div class="fill" id="bExact" style="background:var(--green)"></div></div><span class="val" id="vExact">–</span></div>
+      <div class="bar-row"><span>معادلة التبي (q/p)<sup>z</sup></span><div class="track"><div class="fill" id="bSimple" style="background:var(--violet)"></div></div><span class="val" id="vSimple">–</span></div>
+    </div>
+    <div class="trace-msg">مثال سباق واحد (H = كتلة نزيهة، A = كتلة المهاجم، ✓ = التاجر يشحن):</div>
+    <div class="trace" id="trace"></div>
+    <div class="trace-msg" id="traceMsg"></div>
+  </div>
+</section>
+
+<!-- 8 ------------------------------------------------------------------ -->
+<section id="sybil">
+  <h2><span class="num">8</span> هجوم Sybil: هويات مزيفة مجانية</h2>
+  <p><b>السيناريو:</b> شبكة <b>Proof-of-Authority</b>: كل هوية مسجلة لها صوت واحد، ومقترح الكتلة في كل جولة
+    يُختار عشوائيًا من الهويات. عندنا 10 validators نزهاء. الهوية = زوج مفاتيح <b>Ed25519</b>، أي مجانية.
+    المهاجم كيان حقيقي واحد يسجّل <span class="ltr">1 + k</span> هوية.</p>
+  <div class="formula">influence = (1 + k) / (11 + k)<small>بدون دفاع: k = 10 يكفي للأغلبية</small></div>
+
+  <div class="grid g3">
+    <div class="card red"><h4>🚫 بدون دفاع</h4><p>10 هويات مزيفة ← <b>52%</b> من الأصوات (أغلبية). 50 هوية ← 84%.</p></div>
+    <div class="card green"><h4>📜 دفاع 1: شهادات CA</h4><p>كما في TP1–TP2: الـ CA تتحقق من الكيان الحقيقي وتوقّع <b>مفتاحًا واحدًا فقط لكل كيان</b>. المهاجم يبقى عند <b>9.1%</b> مهما كان k.</p></div>
+    <div class="card orange"><h4>💰 دفاع 2: ثمن لكل هوية</h4><p>كل هوية تتطلب deposit (stake) أو puzzle (work). ميزانية المهاجم 100: الأغلبية ممكنة فقط إذا الثمن ≤ 10.</p></div>
+  </div>
+
+  <h3>كيف يُرفض المهاجم مع الشهادات؟ (مختبر في الاختبارات)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>حيلة المهاجم</th><th>النتيجة</th></tr>
+    <tr><td>يطلب شهادة ثانية لمفتاح جديد</td><td class="bad">الـ CA ترفض: الكيان عنده شهادة</td></tr>
+    <tr><td>يستعمل شهادته الحقيقية على مفتاح مزيف</td><td class="bad">التوقيع لا يطابق المفتاح ← مرفوض</td></tr>
+    <tr><td>شهادة موقعة من CA أخرى</td><td class="bad">التحقق بمفتاح الـ CA الرسمية يفشل</td></tr>
+    <tr><td>بدون شهادة</td><td class="bad">مرفوض</td></tr>
+  </table></div>
+  <div class="code-box"><span class="label">tp6/sybil.py</span>
+<pre><span class="k">def</span> issue(self, entity, identity):
+    <span class="k">if</span> entity <span class="k">in</span> self._certified:      <span class="c"># one certificate per real entity</span>
+        <span class="k">return</span> None
+    self._certified.add(entity)
+    <span class="k">return</span> self._key.sign(identity)     <span class="c"># Ed25519 signature = the certificate</span></pre></div>
+
+  <div class="widget">
+    <div class="ctrl"><label for="k">هويات مزيفة k</label><input id="k" type="range" min="0" max="50" step="1" value="10"><output id="kv">10</output></div>
+    <div class="ctrl"><label for="cost">ثمن الهوية (ميزانية 100)</label><input id="cost" type="range" min="1" max="100" step="1" value="10"><output id="cv">10</output></div>
+    <div class="bars">
+      <div class="bar-row"><span>بدون دفاع</span><div class="track"><div class="fill" id="sNone" style="background:var(--red)"></div></div><span class="val" id="vNone">–</span></div>
+      <div class="bar-row"><span>شهادات CA</span><div class="track"><div class="fill" id="sCert" style="background:var(--green)"></div></div><span class="val" id="vCert">–</span></div>
+      <div class="bar-row"><span>ثمن لكل هوية</span><div class="track"><div class="fill" id="sCost" style="background:var(--orange)"></div></div><span class="val" id="vCost">–</span></div>
+    </div>
+    <div class="trace-msg">الخط الفاصل: 50% = التحكم في التصويت · 33% = تعطيل إجماع BFT.</div>
+  </div>
+  <figure><img src="../results/sybil.png" alt="Sybil plot"><figcaption>يسار: التأثير حسب k · يمين: التأثير حسب ثمن الهوية</figcaption></figure>
+  <div class="callout warn"><div class="title">حدود الدفاعين</div>
+    الشهادات تنقل الثقة إلى الـ CA (مركزية، تناسب شبكة consortium مغلقة). الثمن لا يمنع الهجوم بل يحوّله إلى
+    هجوم موارد: لشراء الأغلبية يجب دفع ما يساوي كل النزهاء معًا — وهذه بالضبط فكرة PoW و PoS.</div>
+  <div class="callout prof"><div class="title">جملة للأستاذ</div>
+    <div class="en">"Sybil resistance comes from tying influence to something that cannot be copied for free: a certified identity, stake, or work."</div></div>
+</section>
+
+<!-- 9 ------------------------------------------------------------------ -->
+<section id="selfish">
+  <h2><span class="num">9</span> Selfish mining: يخفي كتله ليضيّع عمل النزهاء</h2>
+  <p>المهاجم (حصة <span class="ltr">α</span>) لا ينشر كتله فورًا. ينشرها فقط في اللحظة التي تجعل كتل النزهاء
+    «يتيمة» (orphaned). النزهاء يضيّعون عملهم، فترتفع حصة المهاجم من الكتل المقبولة فوق α.</p>
+  <h3>آلة الحالات (Eyal–Sirer)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>الحالة: تقدّم المهاجم السري</th><th>النزهاء وجدوا كتلة ← المهاجم يفعل</th></tr>
+    <tr><td>0</td><td>لا شيء، الكتلة للنزهاء</td></tr>
+    <tr><td>1</td><td>ينشر كتلته ← <b>تعادل</b>: نسبة γ من النزهاء يعدّنون فوق كتلته</td></tr>
+    <tr><td>2</td><td>ينشر الاثنتين ← سلسلته أطول، كتلة النزهاء ضاعت</td></tr>
+    <tr><td>3 أو أكثر</td><td>ينشر كتلة واحدة ويبقى متقدمًا</td></tr>
+  </table></div>
+  <div class="code-box"><span class="label">tp6/selfish.py — عندما يجد النزهاء كتلة</span>
+<pre><span class="k">elif</span> lead == 0: hon += 1
+<span class="k">elif</span> lead == 1: lead, tie = 0, True            <span class="c"># publish the secret block: tie</span>
+<span class="k">elif</span> lead == 2: lead, att = 0, att + 2         <span class="c"># publish both: honest block orphaned</span>
+<span class="k">else</span>:            lead, att = lead - 1, att + 1  <span class="c"># publish one block, keep the lead</span></pre></div>
+
+  <h3>γ = قوة المهاجم في الشبكة</h3>
+  <div class="grid g3">
+    <div class="card red"><h4>γ = 1</h4><p>المهاجم يتحكم في الانتشار (عقد كثيرة سريعة). مربح <b>بأي حجم</b>.</p></div>
+    <div class="card orange"><h4>γ = 0.5 — الدفاع</h4><p><b>اختيار عشوائي عند التعادل</b>. مربح فقط فوق <b>25%</b>.</p></div>
+    <div class="card blue"><h4>γ = 0</h4><p>first-seen ومهاجم ضعيف الاتصال. مربح فوق <b>33%</b>.</p></div>
+  </div>
+  <div class="formula">threshold = (1 − γ) / (3 − 2γ)<small>أصغر α يجعل selfish mining أربح من التعدين النزيه</small></div>
+
+  <div class="widget">
+    <div class="ctrl"><label for="alpha">حصة المهاجم α</label><input id="alpha" type="range" min="0.01" max="0.49" step="0.01" value="0.3"><output id="av">30%</output></div>
+    <div class="ctrl"><label for="gamma">γ</label><input id="gamma" type="range" min="0" max="1" step="0.05" value="0.5"><output id="gv">0.5</output></div>
+    <div class="bars">
+      <div class="bar-row"><span>تعدين نزيه (= α)</span><div class="track"><div class="fill" id="hBar" style="background:var(--blue)"></div></div><span class="val" id="hVal">–</span></div>
+      <div class="bar-row"><span>selfish mining</span><div class="track"><div class="fill" id="sBar" style="background:var(--red)"></div></div><span class="val" id="sVal">–</span></div>
+    </div>
+    <div class="trace-msg" id="selfMsg"></div>
+  </div>
+  <figure><img src="../results/selfish.png" alt="Selfish mining plot"><figcaption>النقاط = المحاكاة (200 × 2000 كتلة) · الخطوط = معادلة Eyal–Sirer · الفرق أقل من 0.005</figcaption></figure>
+  <div class="callout prof"><div class="title">جملة للأستاذ</div>
+    <div class="en">"Selfish mining shows that 51% is not the real security threshold: with random tie-breaking an attacker above 25% already earns more than his fair share."</div></div>
+</section>
+
+<!-- 10 ----------------------------------------------------------------- -->
+<section id="threat">
+  <h2><span class="num">10</span> Threat model</h2>
+  <div class="table-wrap"><table>
+    <tr><th>الهجوم</th><th>هدف المهاجم</th><th>الافتراضات</th><th>الأثر المقاس</th><th>الدفاع</th><th>هل نجح؟</th></tr>
+    <tr><td>51%</td><td>إعادة كتابة آخر الكتل (إلغاء أو حجب معاملات)</td><td>حصة q، يعدّن سرًا، النزهاء يتبعون أطول سلسلة</td><td><span class="ltr">q &lt; 50%: ≈ (q/p)<sup>z+1</sup></span><br><span class="ltr">q ≥ 50%: ≈ 100%</span></td><td>تأكيدات أكثر z</td><td><span class="ok">نعم</span> تحت 50% · <span class="bad">لا</span> فوقها (يلزم checkpoints أو finality BFT)</td></tr>
+    <tr><td>Double spend</td><td>أخذ السلعة والاحتفاظ بالمال</td><td>نفس السابق + التاجر ينتظر z + المهاجم يعدّن أثناء الانتظار</td><td><span class="ltr">q = 30%: 30% (z=1), 9% (z=6)</span><br><span class="ltr">q = 10%, z=6: 0%</span></td><td>z = 6</td><td><span class="ok">نعم</span> لـ q صغير · المبالغ الكبيرة تحتاج z أكبر</td></tr>
+    <tr><td>Sybil</td><td>التحكم في التصويت أو اختيار القائد</td><td>الهويات مجانية، هوية = صوت</td><td>10 هويات مزيفة ← <span class="ltr">52%</span> من الأصوات</td><td>شهادات CA · ثمن لكل هوية</td><td>CA: <span class="ok">نعم</span> (9%) مع ثقة في CA · الثمن: <span class="mid">جزئيًا</span></td></tr>
+    <tr><td>Selfish mining</td><td>ربح أكثر من حصته وتضييع عمل النزهاء</td><td>حصة α، أفضلية شبكة γ</td><td><span class="ltr">α = 30%: 38% (γ=1)</span><br><span class="ltr">α = 30%: 27% (γ=0)</span></td><td>اختيار عشوائي عند التعادل (γ = 0.5)</td><td><span class="mid">جزئيًا</span>: يحمي ضد &lt; 25% فقط</td></tr>
+  </table></div>
+</section>
+
+<!-- 11 ----------------------------------------------------------------- -->
+<section id="code">
+  <h2><span class="num">11</span> خريطة الكود</h2>
+  <div class="table-wrap"><table>
+    <tr><th>الملف</th><th>دوره</th><th>أهم الأسماء</th></tr>
+    <tr><td><code>tp6/network.py</code></td><td>شبكة PoW: كتل، عقد نزيهة، latency، أطول سلسلة، baseline</td><td><code>Block</code> <code>Node</code> <code>Network</code> <code>baseline()</code></td></tr>
+    <tr><td><code>tp6/attacks.py</code></td><td>المهاجم: 51% و double spend + المعادلات</td><td><code>Attacker</code> <code>run_attack()</code> <code>catch_up()</code> <code>double_spend_exact()</code></td></tr>
+    <tr><td><code>tp6/sybil.py</code></td><td>PoA، هويات Ed25519، CA، deposit</td><td><code>CertificateAuthority</code> <code>Registry</code> <code>influence()</code></td></tr>
+    <tr><td><code>tp6/selfish.py</code></td><td>آلة حالات selfish mining + معادلة Eyal–Sirer</td><td><code>selfish_mining()</code> <code>selfish_theory()</code></td></tr>
+    <tr><td><code>run_experiments.py</code></td><td>يشغّل كل شيء (200 تكرار) ويكتب الرسومات والجداول</td><td><code>results/*.png</code> <code>summary.md</code></td></tr>
+    <tr><td><code>tests/test_tp6.py</code></td><td>15 اختبار</td><td>pytest</td></tr>
+  </table></div>
+
+  <h3>المهاجم كله في 20 سطرًا</h3>
+  <div class="code-box"><span class="label">tp6/attacks.py</span>
+<pre><span class="k">class</span> Attacker(Node):
+    honest = False
+
+    <span class="k">def</span> on_mined(self, block, net):
+        self.tip = block       <span class="c"># keep it secret</span>
+        self.try_release(net)
+
+    <span class="k">def</span> on_receive(self, block, net):
+        <span class="k">if</span> block.height &gt; self.public.height:
+            self.public = block            <span class="c"># watch the public chain</span>
+        self.try_release(net)
+
+    <span class="k">def</span> try_release(self, net):
+        <span class="c"># publish only when strictly longer (and, for a double spend, after the merchant shipped)</span>
+        <span class="k">if</span> self.ready <span class="k">and</span> self.tip.height &gt; self.public.height <span class="k">and</span> self.tip <span class="k">is not</span> self.published:
+            self.published = self.tip
+            net.broadcast(self, self.tip)</pre></div>
+
+  <h3>محاولة واحدة: متى ننجح ومتى نفشل؟</h3>
+  <div class="code-box"><span class="label">tp6/attacks.py — run_attack()</span>
+<pre><span class="k">while</span> True:
+    net.env.step()                                   <span class="c"># process the next event</span>
+    tip = merchant.tip
+    <span class="k">if not</span> accepted <span class="k">and</span> tip.pay_height <span class="k">is not</span> None <span class="k">and</span> tip.height - tip.pay_height + 1 &gt;= z:
+        accepted = attacker.ready = True             <span class="c"># merchant ships the goods</span>
+        attacker.try_release(net)
+    <span class="k">if</span> tip.attacker_chain:
+        <span class="k">return</span> accepted                              <span class="c"># merchant switched to the attacker's fork</span>
+    <span class="k">if</span> tip.height - attacker.tip.height &gt;= give_up:
+        <span class="k">return</span> False                                 <span class="c"># 25 blocks behind: give up</span></pre></div>
+  <div class="callout tip"><div class="title">لماذا <code>pay_height</code> و <code>attacker_chain</code> داخل الكتلة؟</div>
+    كل كتلة «ترث» من أبيها: هل في سلسلتها الدفع؟ (وفي أي ارتفاع) وهل في سلسلتها كتلة من المهاجم؟ هكذا نعرف
+    عدد التأكيدات وهل حُذف الدفع في <b>O(1)</b> بدون المرور على كل السلسلة.</div>
+</section>
+
+<!-- 12 ----------------------------------------------------------------- -->
+<section id="run">
+  <h2><span class="num">12</span> كيف تشغّله</h2>
+  <p>من داخل المجلد <code>TP6</code> (وليس <code>LABs</code>):</p>
+  <div class="code-box"><span class="label">مرة واحدة فقط: البيئة والمكتبات</span><button class="copy-btn">نسخ</button>
+<pre>python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt</pre></div>
+  <div class="code-box"><span class="label">الاختبارات (≈ 1 ثانية)</span><button class="copy-btn">نسخ</button>
+<pre>.venv/bin/python -m pytest</pre></div>
+  <div class="code-box"><span class="label">كل التجارب (≈ 25 ثانية) ← results/</span><button class="copy-btn">نسخ</button>
+<pre>.venv/bin/python run_experiments.py</pre></div>
+  <div class="code-box"><span class="label">تشغيل سريع للعرض (30 تكرار بدل 200)</span><button class="copy-btn">نسخ</button>
+<pre>.venv/bin/python run_experiments.py --runs 30</pre></div>
+  <div class="callout tip">كل تشغيلة لها <b>seed</b> ثابت، فالأرقام تخرج نفسها في كل مرة (reproducible).</div>
+</section>
+
+<!-- 13 ----------------------------------------------------------------- -->
+<section id="qa">
+  <h2><span class="num">13</span> أسئلة الأستاذ المتوقعة</h2>
+
+  <details><summary>لماذا لم تحسبوا hash حقيقيًا (nonce)؟</summary><div class="ans">
+    كل محاولة hash مستقلة واحتمال نجاحها ثابت، فزمن إيجاد كتلة يتبع توزيعًا أسيًا بلا ذاكرة. نحاكي هذا الزمن مباشرة:
+    نفس الإحصائيات وأسرع بآلاف المرات. الـ difficulty يصبح ببساطة متوسط زمن الكتلة. BlockSim و SimBlock يفعلان نفس الشيء.
+    <div class="en">"Real hashing and an exponential clock give the same block-time distribution; the exponential clock is just faster."</div></div></details>
+
+  <details><summary>لماذا (q/p)<sup>z+1</sup> وليس (q/p)<sup>z</sup>؟</summary><div class="ans">
+    المعادلة تحسب احتمال التعادل. العقد النزيهة لا تغيّر سلسلتها عند التعادل (first-seen)، فالمهاجم يحتاج كتلة إضافية.
+    مثال <span class="ltr">q = 30%, z = 1</span>: المحاكاة 17%، (q/p)<sup>z+1</sup> = 18%، (q/p)<sup>z</sup> = 43%.</div></details>
+
+  <details><summary>لماذا double spend أنجح من المعادلة عندما z كبير؟</summary><div class="ans">
+    لأن المهاجم يعدّن سرًا منذ لحظة الدفع. عندما يرى التاجر z تأكيدات، يكون المهاجم قد عدّن k كتلة (متوسطها
+    <span class="ltr">z·q/p</span>). النموذج الدقيق (Rosenfeld 2012) يجمع على كل k. <span class="ltr">q = 30%, z = 6</span>: 9% بدل 1%.</div></details>
+
+  <details><summary>لماذا النتيجة عند q = 50% ليست 100%؟</summary><div class="ans">
+    النظرية تفترض مهاجمًا لا يستسلم أبدًا. مهاجمنا يستسلم إذا تأخر 25 كتلة. عند 50% بالضبط السباق متوازن
+    (random walk متماثل) وقد يتأخر طويلًا، فتتوقف بعض المحاولات. فوق 50% النتيجة ≈ 100%.</div></details>
+
+  <details><summary>لماذا 6 تأكيدات في Bitcoin؟ هل تكفي؟</summary><div class="ans">
+    ضد مهاجم 10%: النجاح ≈ 0.01% ← تكفي. ضد 30%: 9% ← لا تكفي. ضد ≥ 50%: لا يوجد z يكفي.
+    إذن z يُختار حسب قيمة المبلغ وقوة المهاجم المتوقعة.</div></details>
+
+  <details><summary>ما الفرق بين هجوم 51% و double spend؟</summary><div class="ans">
+    51% = القدرة على إعادة كتابة التاريخ. Double spend = استعمال هذه القدرة (أو الحظ) لسرقة تاجر.
+    Double spend ممكن حتى بأقل من 50%، لكن احتماله يتناقص بسرعة مع z.</div></details>
+
+  <details><summary>هل الشهادات حل كامل ضد Sybil؟</summary><div class="ans">
+    لا. الثقة تنتقل إلى الـ CA: إذا اختُرقت أو أخطأت في التحقق، تصدر هويات مزيفة. وهي مركزية، تناسب
+    شبكة permissioned (consortium) وليس عملة مفتوحة. في الشبكات المفتوحة نستعمل الثمن (PoW / PoS).</div></details>
+
+  <details><summary>لماذا PoW مقاوم لـ Sybil أصلًا؟</summary><div class="ans">
+    لأن الوزن = قوة الحساب وليس عدد الهويات. إنشاء 1000 عقدة لا يزيد الـ hash power. هذه نفس فكرة «ثمن لكل هوية».</div></details>
+
+  <details><summary>ما هو γ وكيف يحصل المهاجم على γ = 1؟</summary><div class="ans">
+    γ = نسبة النزهاء الذين يعدّنون فوق كتلة المهاجم عند التعادل. يرتفع إذا كان المهاجم أسرع في النشر: عقد كثيرة
+    موزعة، اتصال مباشر بالمعدّنين الكبار، أو eclipse attack. الدفاع: اختيار عشوائي ← γ = 0.5.</div></details>
+
+  <details><summary>لماذا اخترتم selfish mining وليس DDoS؟</summary><div class="ans">
+    يستعمل نفس فكرة السلسلة السرية، وله معادلة نظرية (Eyal–Sirer) قارنّا بها المحاكاة بدقة (فرق &lt; 0.005).
+    ويُظهر أن 50% ليس الحد الحقيقي: مع γ = 0.5 يكفي 25%.</div></details>
+
+  <details><summary>ما دور الـ latency والـ forks في الأمان؟</summary><div class="ans">
+    الـ forks عمل ضائع للنزهاء، فهي تُضعفهم وتساعد المهاجم. كلما كانت الكتل أسرع زادت الـ forks
+    (1.6% عند 10 s، 7.1% عند 2 s). لهذا الشبكات العامة تختار زمن كتلة طويلًا نسبيًا.</div></details>
+
+  <details><summary>كم مرة كررتم وما هامش الخطأ؟</summary><div class="ans">
+    200 مرة لكل نقطة. الخطأ المعياري ≤ <span class="ltr">√(0.25 / 200) ≈ 3.5%</span>، لذا فرق بضع نقاط بين
+    المحاكاة والنظرية طبيعي.</div></details>
+
+  <details><summary>كيف ندافع ضد 51% فعلًا؟</summary><div class="ans">
+    PoW وحده لا يستطيع فوق 50%. الحلول: checkpoints، finality نهائية بـ BFT (مثل Casper في Ethereum)، مراقبة
+    إعادة التنظيم العميقة، وزيادة z للمبالغ الكبيرة.</div></details>
+
+  <details><summary>ما حدود محاكاتكم؟</summary><div class="ans">
+    hashing إحصائي، شبكة full mesh، الكتل الأم تُحمَّل فورًا، سيناريو Sybil ثابت، والمهاجم يستسلم عند 25 كتلة.
+    رغم ذلك المحاكاة تعيد إنتاج النظرية في كل الهجمات.</div></details>
+</section>
+
+<!-- 14 ----------------------------------------------------------------- -->
+<section id="talk">
+  <h2><span class="num">14</span> سيناريو العرض (5 دقائق)</h2>
+  <div class="timeline">
+    <div class="tl"><b>0:00 – 0:30</b><span>المقدمة: «بنينا شبكة PoW بـ SimPy وأضفنا مهاجمًا، وقسنا 4 هجمات بـ 200 تكرار لكل نقطة».</span></div>
+    <div class="tl"><b>0:30 – 1:30</b><span>شغّل <code>pytest</code> ثم <code>run_experiments.py</code>. أثناء الـ 25 ثانية: اشرح المحاكي (تعدين أسي، latency، أطول سلسلة).</span></div>
+    <div class="tl"><b>1:30 – 2:30</b><span><code>majority.png</code>: الحد عند 50%، وقصة z + 1.</span></div>
+    <div class="tl"><b>2:30 – 3:30</b><span><code>double_spend.png</code>: التعدين السري أثناء الانتظار، و 6 تأكيدات تكفي ضد 10% لا ضد 30%.</span></div>
+    <div class="tl"><b>3:30 – 4:15</b><span><code>sybil.png</code>: 10 مزيفة = أغلبية، الشهادات ثابتة على 9%، الثمن يحوّلها لهجوم موارد.</span></div>
+    <div class="tl"><b>4:15 – 5:00</b><span><code>selfish.png</code> + جدول الـ threat model + الجملة الختامية.</span></div>
+  </div>
+</section>
+
+<!-- 15 ----------------------------------------------------------------- -->
+<section id="glossary">
+  <h2><span class="num">15</span> القاموس</h2>
+  <div class="table-wrap"><table>
+    <tr><th>المصطلح</th><th>المعنى</th></tr>
+    <tr><td>hash power share <span class="ltr">q / p</span></td><td>حصة المهاجم / حصة النزهاء من قوة الحساب (<span class="ltr">p = 1 − q</span>)</td></tr>
+    <tr><td>confirmation <span class="ltr">z</span></td><td>عدد الكتل التي تحتوي المعاملة أو فوقها (كتلتها = تأكيد 1)</td></tr>
+    <tr><td>fork / stale block</td><td>انقسام مؤقت / كتلة صحيحة لكنها خارج السلسلة النهائية</td></tr>
+    <tr><td>longest chain rule</td><td>كل عقدة تتبع أطول سلسلة صالحة</td></tr>
+    <tr><td>first-seen</td><td>عند التعادل تبقى العقدة على أول كتلة وصلتها</td></tr>
+    <tr><td>private chain / release</td><td>سلسلة يعدّنها المهاجم سرًا / لحظة نشرها</td></tr>
+    <tr><td>Monte Carlo</td><td>تكرار تجربة عشوائية كثيرًا لتقدير احتمال</td></tr>
+    <tr><td>gambler's ruin</td><td>مسألة «المقامر»: احتمال أن يلحق متأخر في سباق عشوائي ← <span class="ltr">(q/p)<sup>z</sup></span></td></tr>
+    <tr><td>negative binomial</td><td>عدد نجاحات المهاجم قبل أن ينجح النزهاء z مرة</td></tr>
+    <tr><td>discrete-event simulation</td><td>محاكاة تقفز من حدث لآخر بدل الزمن الحقيقي (SimPy)</td></tr>
+    <tr><td>Sybil attack</td><td>كيان واحد يتظاهر بأنه كثيرون</td></tr>
+    <tr><td>CA / certificate</td><td>جهة موثوقة توقّع مفتاح كل كيان حقيقي مرة واحدة</td></tr>
+    <tr><td>γ (gamma)</td><td>نسبة النزهاء الذين يتبعون المهاجم عند التعادل</td></tr>
+    <tr><td>revenue share</td><td>حصة المهاجم من كتل السلسلة النهائية</td></tr>
+    <tr><td>threat model</td><td>وصف الهجوم: الهدف، الافتراضات، الأثر، الدفاع</td></tr>
+  </table></div>
+</section>
+
+<!-- 16 ----------------------------------------------------------------- -->
+<section id="checklist">
+  <h2><span class="num">16</span> قائمة المراجعة قبل العرض</h2>
+  <ul class="check">
+    <li>أعرف كيف نحاكي التعدين ولماذا التوزيع أسي.</li>
+    <li>أشرح لماذا الـ forks تزيد عندما تقصر الكتل.</li>
+    <li>أشرح لماذا المنحنى (q/p)<sup>z+1</sup> وليس (q/p)<sup>z</sup>.</li>
+    <li>أشرح التعدين السري أثناء انتظار التاجر (negative binomial).</li>
+    <li>أعرف لماذا النتيجة عند 50% أقل من 1 (الاستسلام عند 25).</li>
+    <li>أعرف الدفاعين ضد Sybil وحدود كل واحد.</li>
+    <li>أعرف معنى γ والعتبات 0% / 25% / 33%.</li>
+    <li>أحفظ أرقامًا مهمة: 17% vs 43% · 9% vs 1% · 52% · 9.1% · 25%.</li>
+    <li>جرّبت <code>pytest</code> و <code>run_experiments.py</code> من داخل <code>TP6</code>.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<script>
+// ---------- table of contents: highlight the current section
+const links = [...document.querySelectorAll('nav.toc a')];
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+document.querySelectorAll('section').forEach(s => observer.observe(s));
+
+// ---------- copy buttons
+document.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', () => {
+  navigator.clipboard.writeText(btn.parentElement.querySelector('pre').innerText);
+  btn.textContent = 'تم ✓';
+  setTimeout(() => (btn.textContent = 'نسخ'), 1200);
+}));
+
+const $ = id => document.getElementById(id);
+const pct = x => (100 * x).toFixed(1) + '%';
+const setBar = (bar, val, x) => { $(bar).style.width = (100 * x) + '%'; $(val).textContent = pct(x); };
+
+// ---------- race simulator (same rules as tp6/attacks.py, without the network)
+const catchUp = (q, z) => (q >= 1 - q || z <= 0) ? 1 : Math.pow(q / (1 - q), z);
+function doubleSpendExact(q, z) {
+  const p = 1 - q;
+  if (q >= p) return 1;
+  let term = Math.pow(p, z), sum = 0;            // term = C(z+k-1, k) p^z q^k
+  for (let k = 0; k < 400; k++) {
+    sum += term * Math.min(1, catchUp(q, z - k + 1));
+    term *= q * (z + k) / (k + 1);
+  }
+  return sum;
+}
+function race(q, z, mode, trace) {
+  let honest = mode === 'majority' ? z : 0, att = 0;
+  const log = e => trace && trace.push(e);
+  if (mode === 'double') {                       // the merchant waits for z honest blocks
+    while (honest < z) { if (Math.random() < q) { att++; log('A'); } else { honest++; log('H'); } }
+    log('✓');
+  }
+  while (true) {
+    if (att > honest) return true;               // strictly longer: release, everybody switches
+    if (honest - att >= 25) return false;        // give up
+    if (Math.random() < q) { att++; log('A'); } else { honest++; log('H'); }
+  }
+}
+function runRace() {
+  const q = +$('q').value, z = +$('z').value, mode = $('mode').value;
+  let wins = 0;
+  for (let i = 0; i < 2000; i++) wins += race(q, z, mode);
+  setBar('bSim', 'vSim', wins / 2000);
+  setBar('bExact', 'vExact', mode === 'majority' ? catchUp(q, z + 1) : doubleSpendExact(q, z));
+  setBar('bSimple', 'vSimple', catchUp(q, z));
+  const trace = [], ok = race(q, z, mode, trace);
+  $('trace').innerHTML = trace.slice(0, 80).map(e => `<span class="${e === '✓' ? 'M' : e}">${e}</span>`).join('')
+    + (trace.length > 80 ? '<span>…</span>' : '');
+  $('traceMsg').textContent = ok ? 'في هذا المثال المهاجم صار أطول ونشر سلسلته: نجح الهجوم.'
+                                 : 'في هذا المثال تأخر المهاجم 25 كتلة فاستسلم: فشل الهجوم.';
+}
+['q', 'z'].forEach(id => $(id).addEventListener('input', () => {
+  $('qv').textContent = Math.round(100 * $('q').value) + '%';
+  $('zv').textContent = $('z').value;
+}));
+$('run').addEventListener('click', runRace);
+runRace();
+
+// ---------- Sybil calculator (same formulas as tp6/sybil.py)
+function sybil() {
+  const k = +$('k').value, c = +$('cost').value, ids = Math.floor(100 / c);
+  $('kv').textContent = k; $('cv').textContent = c;
+  setBar('sNone', 'vNone', (1 + k) / (11 + k));
+  setBar('sCert', 'vCert', 1 / 11);
+  setBar('sCost', 'vCost', ids / (10 + ids));
+}
+['k', 'cost'].forEach(id => $(id).addEventListener('input', sybil));
+sybil();
+
+// ---------- selfish mining calculator (Eyal-Sirer formula, as tp6/selfish.py)
+function selfish() {
+  const a = +$('alpha').value, g = +$('gamma').value;
+  const r = (a * (1 - a) ** 2 * (4 * a + g * (1 - 2 * a)) - a ** 3) / (1 - a * (1 + (2 - a) * a));
+  $('av').textContent = Math.round(100 * a) + '%'; $('gv').textContent = g;
+  setBar('hBar', 'hVal', a); setBar('sBar', 'sVal', Math.max(0, r));
+  const t = (1 - g) / (3 - 2 * g);
+  $('selfMsg').textContent = `العتبة لـ γ = ${g}: ${pct(t)} · ` +
+    (r > a ? 'selfish mining أربح من التعدين النزيه هنا.' : 'التعدين النزيه أربح هنا.');
+}
+['alpha', 'gamma'].forEach(id => $(id).addEventListener('input', selfish));
+selfish();
+</script>
+</body>
+</html>

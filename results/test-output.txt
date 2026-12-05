@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- TP6/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: TP6
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 15 items
+
+tests/test_tp6.py::test_baseline_matches_target_interval PASSED          [  6%]
+tests/test_tp6.py::test_honest_nodes_agree_on_the_chain PASSED           [ 13%]
+tests/test_tp6.py::test_blocks_are_linked_by_hash PASSED                 [ 20%]
+tests/test_tp6.py::test_majority_attacker_always_wins PASSED             [ 26%]
+tests/test_tp6.py::test_weak_attacker_fails_against_six_confirmations PASSED [ 33%]
+tests/test_tp6.py::test_success_falls_when_merchant_waits_longer PASSED  [ 40%]
+tests/test_tp6.py::test_single_run_is_reproducible PASSED                [ 46%]
+tests/test_tp6.py::test_catch_up_formula PASSED                          [ 53%]
+tests/test_tp6.py::test_double_spend_exact_formula PASSED                [ 60%]
+tests/test_tp6.py::test_selfish_mining_matches_theory PASSED             [ 66%]
+tests/test_tp6.py::test_selfish_mining_thresholds PASSED                 [ 73%]
+tests/test_tp6.py::test_sybil_without_defense_takes_the_majority PASSED  [ 80%]
+tests/test_tp6.py::test_certificates_admit_one_identity_per_entity PASSED [ 86%]
+tests/test_tp6.py::test_forged_certificates_are_rejected PASSED          [ 93%]
+tests/test_tp6.py::test_cost_per_identity_limits_the_attacker PASSED     [100%]
+
+============================== 15 passed in 0.93s ==============================
